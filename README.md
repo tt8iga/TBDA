@@ -14,7 +14,7 @@ The WAV is provided as a listening sample. TBDA's MIT license covers the softwar
 
 ## First launch
 
-TBDA starts in **English** with the dark theme and opens a 16-bar demo. Press **Space** in Studio to play or stop. Click the timeline or piano roll ruler, or drag the playhead to seek during playback or while stopped. Mute and solo keep playback running. TBDA sends MIDI notes and control changes along the timeline and plays audio from its built-in synth and VST3 instruments. Playback waits for plug-in initialization on first load. Instances stay loaded when playback stops.
+TBDA starts in **English** with the dark theme and an empty project. To try the 16-bar demo, choose **File → Open demo session**. Press **Space** in Studio to play or stop. Click the timeline or piano roll ruler, or drag the playhead to seek during playback or while stopped. Mute and solo keep playback running. TBDA sends MIDI notes and control changes along the timeline and plays audio from its built-in synth and VST3 instruments. Playback waits for plug-in initialization on first load. Instances stay loaded when playback stops.
 
 Use **Settings** to change the language or theme. Preferences are saved in `%LOCALAPPDATA%\TBDA\settings.json`. Press **Ctrl+Tab** to switch between **Studio** and **CLI & Log**. Select a history row to inspect its JSON.
 
@@ -72,6 +72,8 @@ Use the pinned MinGW-w64 GCC 15.2.0 toolchain for x64 with UCRT, MCF, SEH, and r
 
     .\build.ps1
     .\build.ps1 -Tests
+
+The build shows progress as it checks the toolchain, compiles sources, links the executable, and runs any requested tests. CI and redirected output show the same steps as text.
 
 Enable optional tests with `TBDA_TEST_AUDIO=1` for Windows audio, `TBDA_TEST_GUI=1` for the virtual desktop and plug-in editor, `TBDA_TEST_OCR=1` for Windows OCR, and `TBDA_TEST_ONLINE=1` for official PDF retrieval. Use `TBDA_TEST_STALL=1` to test isolation of an unresponsive VST3 plug-in.
 

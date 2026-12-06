@@ -123,7 +123,7 @@ void pruneCache(const fs::path& dir) {
     for(size_t i=64;i<items.size();++i)fs::remove(items[i].second,ec);
 }
 }
-Engine::Engine():project(demo()),settings({{"version",1},{"theme","dark"},{"language","en"},{"snapEnabled",true},{"snapGrid",PPQ/4}}) {
+Engine::Engine():project(blank()),settings({{"version",1},{"theme","dark"},{"language","en"},{"snapEnabled",true},{"snapGrid",PPQ/4}}) {
     auto load=[&](const wchar_t* f,auto consume) {
         auto source=home()/f;if(!fs::exists(source))return;
         try{consume(unpackDocument(read(source)));}

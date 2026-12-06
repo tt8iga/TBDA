@@ -76,7 +76,13 @@ try:
     assert "2026-07-28" in discovery["supportedVersions"] and discovery["resultType"] == "complete"
     assert modern.rpc("tools/list")["resultType"] == "complete"
     status = modern.call("session_status")
-    assert status["title"] == "After the rain" and status["clipCount"] > 12
+    assert status["title"] == "Untitled session", status
+    assert status["trackCount"] == status["clipCount"] == status["endTick"] == 0, status
+    assert not status["dirty"] and not status["recovered"], status
+    assert status["settings"]["language"] == "en", status
+
+    demo = modern.call("session_new", demo=True)
+    assert demo["title"] == "After the rain" and demo["clipCount"] > 12, demo
 
     settings = modern.call("settings_set", theme="light", language="ja")
     assert settings["theme"] == legacy.call("settings_get")["theme"] == "light"
