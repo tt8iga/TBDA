@@ -1,0 +1,19 @@
+/build/
+/out/
+/dist/
+/CMakeFiles/
+__pycache__/
+*.pyc
+*.o
+*.exe
+*.vst3
+*.tbda
+*.tessera
+*.wav
+*.zip
+*.tmp
+.vs/
+
+
+/build-*/
+!/examples/Refraction at Dawn.wav

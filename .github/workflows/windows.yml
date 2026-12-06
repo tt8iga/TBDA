@@ -1,0 +1,30 @@
+name: Windows x64
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned MinGW-w64
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP tbda-mingw.7z
+          $toolRoot = Join-Path $env:RUNNER_TEMP tbda-toolchain
+          $url = 'https://github.com/niXman/mingw-builds-binaries/releases/download/15.2.0-rt_v13-rev0/x86_64-15.2.0-release-mcf-seh-ucrt-rt_v13-rev0.7z'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $expected = '07cbd8e9931053afc046a85e0e3b2a782d83468a66ca2d31a25a385ef567ffd0'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'MinGW-w64 checksum mismatch' }
+          & 'C:\Program Files\7-Zip\7z.exe' x $archive "-o$toolRoot" -y
+          if ($LASTEXITCODE) { throw 'MinGW-w64 extraction failed' }
+          (Join-Path $toolRoot 'mingw64\bin') >> $env:GITHUB_PATH
+      - name: Build and run offline tests
+        shell: pwsh
+        run: |
+          python --version
+          ./build.ps1 -Tests
