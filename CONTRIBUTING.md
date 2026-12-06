@@ -1,7 +1,7 @@
-# 開発に参加する
+# Contributing
 
-Windows x64で README の固定ツールチェーンを用意し、PowerShellから ./build.ps1 -Tests を実行してください。変更内容に対応するテストを追加または更新し、通常のMCP、CLI、Studioの入口を確認してください。
+Set up the pinned Windows x64 toolchain from the [README](README.md) and run `./build.ps1 -Tests` in PowerShell. Add or update tests for the change and check the relevant MCP, CLI, and Studio workflows.
 
-音声処理を変更したときは、PCMのサンプル位置、音量、再現性、VST3異常終了、範囲レンダリングへの影響を確認してください。GUIを変更したときは、英語と日本語、ブラックとホワイト、キーボード操作を確認してください。
+For audio changes, check PCM sample positions, levels, reproducibility, VST3 crash handling, and range rendering. For UI changes, test English and Japanese, dark and light themes, and keyboard controls.
 
-商用VST3、製品マニュアル、個人のプロジェクトをリポジトリに同梱する必要はありません。プラグイン連携には tests/vst_fixture.cpp を利用できます。依存ライブラリを更新するときは、固定バージョン、出典、ライセンス通知を更新してください。
+Use `tests/vst_fixture.cpp` for plug-in integration tests. Keep commercial VST3 files, product manuals, and private projects out of the repository. When updating a dependency, update its pinned version, source reference, and license notice.

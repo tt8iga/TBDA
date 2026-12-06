@@ -1,26 +1,26 @@
-# 変更履歴
+# Changelog
 
 ## 1.0.0
 
-- MIDIとCCをリアルタイムでVST3に送り、音声を短いブロック単位で再生します。WAVは書き出しコマンドから利用できます。
-- トラックの音域と音源の実際の反応を調べる track_audit と、LLM向けの発音チェック手順を追加しました。
-- スナップ設定と、クリップ移動・複製、移動、ミュート、ソロ、クオンタイズのショートカットを追加しました。
+- Stream MIDI notes and CC to VST3 in real time and play audio in short blocks. Save WAV files through the export commands.
+- Add `track_audit` for track pitch ranges and instrument response, plus an LLM audibility-check workflow.
+- Add snapping and shortcuts for moving and duplicating clips, navigation, mute, solo, and quantization.
 
-## 公開前の開発履歴
+## Pre-release development history
 
 ### 2.1.0
 
-- プロジェクトを開いた後に試聴を先行準備し、独立トラックのVST処理を並行実行します。
-- 再生を継続しながらM／Sとシークを操作できます。試聴時の音切れや切り替え時のクリックを抑え、VSTの先頭MIDIを無音ウォームアップ後に送信します。
-- ピアノロールの拡大・高さ調整と、ノートの追加・移動・長さ・強さ・削除に対応しました。
-- FXラックからVSTを追加・並べ替え・手動操作できるようになりました。MIDI反転、音声リバース、クオンタイズ、移調を追加しました。
+- Prepared audio after opening a project and processed independent VST tracks in parallel.
+- Kept playback running during mute, solo, and seek. Reduced interruptions and clicks at transitions, and warmed up VST instruments silently before sending the first MIDI note.
+- Added piano roll zoom and height adjustment, along with note entry, movement, length, velocity, and deletion.
+- Added VST insertion, reordering, and manual editing from the FX rack, plus MIDI reversal, audio reversal, quantization, and transposition.
 
 ### 2.0.0
 
-- アプリと実行ファイルをTBDA、MCPサーバーをtbdaに改名しました。
-- 整形JSONをXPRESS Huffmanで圧縮した .tbda プロジェクト形式を追加しました。旧 .tessera を読み込めます。
-- トラック単位の差分キャッシュ、バックグラウンド書き出し、VST3共有メモリ、常駐ワーカーを追加しました。
-- PCM24の直接書き出しにヘッドルーム補正と異常時の出力保護を追加しました。
-- VST3の専用デスクトップ、スクリーンショット、座標操作、標準ファイル選択、GUI状態の保存を追加しました。
-- ピアノロール、ベロシティ・CC表示、エフェクトラック、プラグイン負荷、MCP JSONビューアを追加しました。
-- 音源の原音を維持し、必要な処理だけを使うための内蔵AIスキルを追加しました。
+- Renamed the app and executable to TBDA and the MCP server to `tbda`.
+- Introduced the `.tbda` project format, which stores formatted JSON compressed with XPRESS Huffman, and support for opening legacy `.tessera` projects.
+- Added per-track incremental caching, background export, VST3 shared memory, and persistent workers.
+- Added headroom protection and failure handling to direct PCM24 export.
+- Added private VST3 desktops, screenshots, coordinate-based controls, standard file selection, and GUI state capture.
+- Added the piano roll, velocity and CC views, FX rack, plug-in performance display, and MCP JSON viewer.
+- Added a built-in AI skill for preserving the source sound and applying processing only as needed.

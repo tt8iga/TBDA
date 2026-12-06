@@ -2,25 +2,25 @@
 
 *Built for AI. Heard by humans.*
 
-AIからBGMを作り、人がWindowsのStudioで編曲を確認するネイティブDAWです。Windows 10/11 x64に対応し、配布ZIPを展開すれば **TBDA.exe** を起動できます。
+TBDA is a native Windows DAW for creating background music with AI and editing arrangements in Studio. It supports Windows 10 and 11 x64. Extract the distribution ZIP and run **TBDA.exe**.
 
-## 試聴サンプル
+## Listen to a demo
 
-TBDAで制作・書き出した **Refraction at Dawn**（1分23秒、48 kHz・24-bit ステレオ）。
+**Refraction at Dawn** was produced and exported in TBDA. The finished mix runs 1:23 at 48 kHz in 24-bit stereo.
 
-- [Refraction at Dawn.wav を試聴・ダウンロード](examples/Refraction%20at%20Dawn.wav)
+- [Listen to or download Refraction at Dawn.wav](examples/Refraction%20at%20Dawn.wav)
 
-このWAVは完成楽曲の試聴用です。TBDAのMITライセンスはソフトウェアと関連文書に適用されます。制作にはMiroslav Philharmonik 2、MODO BASS 2、MODO DRUMとTBDA内蔵シンセを使用しました。[IK Multimedia ライセンス条項](https://ikmultimedia.com/en-us/pages/license-agreement)
+The WAV is provided as a listening sample. TBDA's MIT license covers the software and its documentation. The track uses Miroslav Philharmonik 2, MODO BASS 2, MODO DRUM, and TBDA's built-in synth. [IK Multimedia License Agreement](https://ikmultimedia.com/en-us/pages/license-agreement)
 
-## 初回起動
+## First launch
 
-初回は16小節のデモを開きます。StudioでSpaceを押すと再生できます。タイムラインまたはピアノロールのルーラーをクリックするか、再生位置の縦線をドラッグして、再生中も停止中も位置を移動できます。M（ミュート）とS（ソロ）は再生を維持します。再生中はMIDIとCCをタイムラインに沿って送り、内蔵シンセとVST3が生成する音声を試聴します。VSTの初回ロードでは、プラグインの初期化が完了してから演奏が始まります。停止後もインスタンスを保持します。
+TBDA starts in **English** with the dark theme and opens a 16-bar demo. Press **Space** in Studio to play or stop. Click the timeline or piano roll ruler, or drag the playhead to seek during playback or while stopped. Mute and solo keep playback running. TBDA sends MIDI notes and control changes along the timeline and plays audio from its built-in synth and VST3 instruments. Playback waits for plug-in initialization on first load. Instances stay loaded when playback stops.
 
-**Settings** で表示言語とテーマを選べます。初期設定は英語とブラックモードです。設定は %LOCALAPPDATA%\TBDA\settings.json に保存されます。**Ctrl+Tab** で Studio と **CLI & Log** を切り替えられ、操作履歴の行からJSONを開けます。
+Use **Settings** to change the language or theme. Preferences are saved in `%LOCALAPPDATA%\TBDA\settings.json`. Press **Ctrl+Tab** to switch between **Studio** and **CLI & Log**. Select a history row to inspect its JSON.
 
-## MCP接続
+## Connect an MCP client
 
-クライアントに次のように登録します。commandには実際のEXEの絶対パスを指定します。
+Set `command` to the absolute path to the executable.
 
     {
       "mcpServers": {
@@ -31,52 +31,52 @@ TBDAで制作・書き出した **Refraction at Dawn**（1分23秒、48 kHz・24
       }
     }
 
-特定のAIモデルやAPIキーは不要です。Studio、MCP、外部CLIはローカルエンジンを共有します。外部CLIでは TBDA.exe --cli TOOL JSON を使えます。CLIタブでは session_status {}、ツールの一覧は tools です。[MCP仕様](docs/MCP.md)
+TBDA requires no specific AI model or API key. Studio, MCP, and the standalone CLI share a local engine. From a shell, use `TBDA.exe --cli TOOL JSON`. In the CLI tab, run `session_status {}` to inspect the session or `tools` to list commands. [MCP reference](docs/MCP.md)
 
-## ショートカットとスナップ
+## Shortcuts and snapping
 
-**F1** でショートカット一覧を開きます。**M／S** で選択トラックのミュート・ソロ、**[／]** で前後の小節、**Home／End** で曲頭・曲末、**Ctrl+D** でクリップ複製、**Q** で選択クリップのクオンタイズができます。
+Press **F1** for the shortcut list. Use **M** and **S** to mute or solo the selected track, **[** and **]** to move between bars, **Home** and **End** to go to the start or end, **Ctrl+D** to duplicate a clip, and **Q** to quantize the selected clip.
 
-アレンジメントの **Snap** メニューで1/4、1/8、1/16、1/32と三連符を選びます。グリッドはクリップのドラッグ、ピアノロールの入力・移動・長さ調整、ルーラーのシークに適用されます。**G** で有効／無効を切り替え、**Alt** を押しながらドラッグすると一時的に解除できます。選択は settings.json に保存されます。
+The arrangement's **Snap** menu offers quarter, eighth, sixteenth, and thirty-second notes, plus triplet divisions. The grid applies to clip dragging, piano roll note entry and editing, and ruler seeking. Press **G** to toggle snapping or hold **Alt** while dragging to bypass it temporarily. The choice is saved in `settings.json`.
 
-## MIDI編集とFXラック
+## MIDI editing and the FX rack
 
-- MIDIクリップを選び、ピアノロールの −／+ を使うと時間軸を1〜16倍に調整できます。上端のハンドルでパネルの高さを変えられます。
-- グリッドをダブルクリックしてノートを追加します。ノートのドラッグで音程・位置、右端のドラッグで長さ、ベロシティ欄のクリックで選択ノートの強さを調整します。Deleteで削除します。
-- **Process** からMIDI反転、音声リバース、1/16クオンタイズ、オクターブ移調を選べます。音声リバースは同一トラックの重なりがないクリップに適用でき、インサートFXの前の音声を反転します。
-- ミキサーの **FX rack** でVST3エフェクトを追加、並べ替え、バイパス、削除できます。**Open** で人間用のネイティブエディターを開きます。音色を調整したらラックの **Apply** で状態をプロジェクトに反映して保存します。
+- Select a MIDI clip and use **−** or **+** to zoom the piano roll from 1× to 16×. Drag the top handle to resize the panel.
+- Double-click the grid to add a note. Drag the note to change its pitch or position, drag its right edge to change its length, or click the velocity lane to change its velocity. Press **Delete** to remove the selected note.
+- Use **Process** to reverse MIDI or audio, quantize to the selected grid, or transpose by an octave. Audio reversal runs before insert effects and requires a clip that does not overlap another clip on the same track.
+- Use the mixer's **FX rack** to add, reorder, bypass, or remove VST3 effects. Select **Open** to display the native editor and **Apply** to save the edited plug-in state to the project.
 
-## プロジェクトと書き出し
+## Projects and export
 
-- 保存形式は **.tbda** です。整形したUTF-8 JSONを圧縮し、チェックサムで破損を検出します。旧 **.tessera** を開いた後、保存すると隣に .tbda を作ります。
-- WAVは、オフラインで計算した浮動小数点PCMを直接48 kHz・ステレオ・24 bitに変換します。Windowsのオーディオ出力や録音デバイスは経由しません。
-- フルスケールに近いミックスは、必要な場合だけ一定のゲインで下げます。複数のステムを書き出す場合は共通ゲインを使います。追加のエフェクトやディザは挿入しません。
-- VST3が異常終了した場合、既定の書き出しではエラーを返し、ミックスのWAVを置き換えません。Exportメニューの処理はバックグラウンドで実行し、編集画面から状態を確認できます。
-- MIDI分割・複製は元素材を保持します。自動保存は回復用の圧縮スナップショットです。Undo／Redoはエンジン稼働中の直近最大24操作です。
+- **.tbda** projects contain compressed, formatted UTF-8 JSON with a checksum for corruption detection. Saving an opened legacy **.tessera** project creates a **.tbda** file beside it.
+- WAV export converts offline floating-point PCM directly to 48 kHz, 24-bit stereo.
+- Headroom protection applies a fixed gain reduction when needed. Stem exports use the same gain across all stems. Export adds no effects or dither.
+- By default, a VST3 crash causes export to fail and preserves any existing mix WAV. Jobs started from **Export** run in the background and show their status in Studio.
+- Splitting or duplicating a MIDI clip preserves its source. Autosave uses compressed recovery snapshots. The running engine keeps up to 24 undo or redo steps.
 
 ## VST3
 
-VST3は別プロセスで実行し、音声を共有メモリで受け渡します。リアルタイム再生では使用中のプラグインインスタンスを保持します。書き出しと診断では空きメモリに応じて最大4〜8ワーカーを使い、トラック単位のオフラインキャッシュを96 MiBの上限で管理します。
+VST3 plug-ins run in separate processes and exchange audio via shared memory. Real-time playback keeps active plug-in instances loaded. Offline exports and diagnostics use up to 4, 6, or 8 workers depending on available memory, and the offline per-track cache is capped at 96 MiB.
 
-VST3標準APIで扱えない設定は、MCPからワーカー専用の仮想デスクトップ上のエディターを開き、画像と座標で操作できます。標準のWindowsファイル選択ダイアログが開いていれば、既存のファイルを指定できます。設定の変更は plugin_gui_commit でプロジェクトに保存します。
+MCP can open an editor on a worker's private virtual desktop and use screenshots and coordinates to access settings unavailable through standard VST3 APIs. When a standard Windows file dialog is open, MCP can specify an existing file. Use `plugin_gui_commit` to save editor changes to the project.
 
-キースイッチが分からない場合は、VST3の情報を取得し、必要に応じてメーカー公式PDFを参照します。メーカー検索はインターネット接続、OCRにはWindowsの言語パックが必要です。商用プラグインの認証方法は提供元の仕様に従います。
+To resolve an unfamiliar keyswitch, TBDA checks VST3 metadata and can look up an official manufacturer PDF. Manufacturer lookup needs an internet connection, and OCR needs the appropriate Windows language pack. Commercial plug-in authorization follows the vendor's requirements.
 
-## LLMによる発音チェック
+## LLM-assisted audibility checks
 
-MCP起動時に tbda://skills/track-audibility を案内します。track_audit は各トラックのMIDI発音位置、移調後の音域、使用チャンネル、ミュート・ソロ・出力経路を返します。音源トラックを指定し probe=true を付けると、ドライ音源の反応をメモリ内で測定します。キースイッチやドラムの未割り当て音、エフェクト後の聴こえ方は、公式マニュアルや小節レンダーも使って確認できます。
+At startup, MCP advertises `tbda://skills/track-audibility`. Use `track_audit` to inspect MIDI note positions, transposed pitch ranges, channels, mute and solo settings, and routing. Specify an instrument track with `probe=true` to measure its dry response in memory. For keyswitches, unmapped percussion notes, or the final sound after processing, consult the official manual and render the relevant bars.
 
-## ビルド
+## Build
 
-固定環境は MinGW-w64 GCC 15.2.0、x64、UCRT、MCF、SEH、runtime v13 rev0 です。g++.exe と windres.exe をPATHに置いてWindows PowerShellまたはPowerShellから実行します。テストはPython 3.10以降を使います。
+Use the pinned MinGW-w64 GCC 15.2.0 toolchain for x64 with UCRT, MCF, SEH, and runtime v13 rev0. Put `g++.exe` and `windres.exe` on `PATH` and run the following in Windows PowerShell or PowerShell. Tests require Python 3.10 or later.
 
     .\build.ps1
     .\build.ps1 -Tests
 
-実機テストでは TBDA_TEST_AUDIO=1、TBDA_TEST_GUI=1、TBDA_TEST_OCR=1、TBDA_TEST_ONLINE=1 を設定すると実際のWindows音声出力、仮想デスクトップ、Windows OCR、公式PDF取得も検証できます。インターネットを使うテストはオプションです。 TBDA_TEST_STALL=1 は応答しないVSTを隔離する試験を追加します。
+Enable optional tests with `TBDA_TEST_AUDIO=1` for Windows audio, `TBDA_TEST_GUI=1` for the virtual desktop and plug-in editor, `TBDA_TEST_OCR=1` for Windows OCR, and `TBDA_TEST_ONLINE=1` for official PDF retrieval. Use `TBDA_TEST_STALL=1` to test isolation of an unresponsive VST3 plug-in.
 
-[アーキテクチャ](docs/ARCHITECTURE.md) · [変更履歴](CHANGELOG.md) · [貢献ガイド](CONTRIBUTING.md) · [ライセンスと依存バージョン](THIRD-PARTY.md)
+[Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Third-party licenses and versions](THIRD-PARTY.md)
 
-### 対応範囲
+### Supported scope
 
-メイン音声入出力はfloat32のモノラル／ステレオ、レンダリングは曲頭から300秒までです。サイドチェインとリアルタイム録音は対象外です。VST3ワーカーはクラッシュとGUI操作を本体から隔離します。インストール済みプラグインのファイル権限には実行ユーザーの権限が適用されます。メーカー独自ダイアログ、GPU描画専用エディター、プラグインがグローバルなカーソル位置を直接取得する操作には互換性の制約があります。
+Main plug-in audio buses support 32-bit floating-point mono or stereo. Offline rendering is limited to 300 seconds from the start of a project. Sidechains and real-time recording are outside the current scope. VST3 workers isolate crashes and GUI operations from the host. Installed plug-ins retain the running user's file permissions. Vendor-specific dialogs, GPU-only editors, and workflows that depend on global cursor coordinates may have limited compatibility.

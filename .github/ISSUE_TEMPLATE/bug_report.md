@@ -1,20 +1,20 @@
 ---
-name: 不具合報告
-about: 再現手順と検証に必要な情報を共有する
+name: Bug report
+about: Share reproduction steps and diagnostic details
 title: ''
 labels: bug
 ---
 
-## 再現手順
+## Steps to reproduce
 
-## 実際の結果
+## Actual result
 
-## 期待した結果
+## Expected result
 
-## 環境
+## Environment
 
-- TBDAのバージョン
-- Windowsのバージョン
-- プラグイン名とバージョン
-- 対象の小節範囲と書き出し状況
-- 共有できる場合は、再現用MIDIまたは小さなプロジェクト
+- TBDA version
+- Windows version
+- Plug-in names and versions
+- Affected bar range and export status
+- A small project or MIDI file, if you can share it

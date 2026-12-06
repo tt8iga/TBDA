@@ -1,31 +1,31 @@
-# MCP仕様
+# MCP reference
 
-TBDA.exe --mcp を起動し、UTF-8のJSON-RPCを標準入出力で1行ずつ送受信します。2026-07-28の server/discover・リクエスト単位のメタデータ、および2025-11-25／2025-06-18／2025-03-26／2024-11-05の initialize を利用できます。デスクトップUIを起動していない状態でも、ローカルエンジンにアクセスできます。同じ TBDA_HOME のUI、外部CLI、MCPは同じバージョン系列でセッションを共有します。settings_set の snapEnabled と snapGrid はUIの操作グリッドを保存します。MCPのtick引数は入力通りに処理されます。
+Run `TBDA.exe --mcp` to exchange one UTF-8 JSON-RPC message per line over standard input and output. TBDA supports `server/discover` and request metadata for 2026-07-28, plus `initialize` for 2025-11-25, 2025-06-18, 2025-03-26, and 2024-11-05. MCP can access the local engine with Studio closed. Studio, the CLI, and MCP from the same TBDA version series share a session when they use the same `TBDA_HOME`. The `snapEnabled` and `snapGrid` settings apply to UI editing. MCP tick arguments are used as supplied.
 
-tools/list の inputSchema、description、required で各ツールを確認できます。成功時にはJSONを content のテキストと対応版の structuredContent に返します。エラー時には isError と詳細を返します。audio_preview で path を省略すると、audio/wav のaudioコンテンツとしてIMA ADPCMを返します。2024-11-05の接続ではBase64をテキスト内のJSONで返します。
+Use `tools/list` for each tool's `inputSchema`, `description`, and `required` properties. Successful calls return text in `content` and `structuredContent` with supported protocol versions. Errors set `isError` and include details. When `audio_preview` has no `path`, it returns IMA ADPCM as `audio/wav` content. Connections using 2024-11-05 receive Base64 in the JSON text instead.
 
-## ツール一覧
+## Tools
 
-| 領域 | ツール |
+| Area | Tools |
 |---|---|
-| セッション | session_status、session_get、session_new、session_open、session_save、session_undo、session_redo、session_batch、session_history、session_audit_get、session_shutdown |
-| 設定 | settings_get、settings_set |
-| 編曲 | timeline_tempo、timeline_meter、track_add、track_remove、track_mix、track_audit、source_create、source_fork、clip_place、clip_edit、clip_duplicate、clip_remove、clip_split_bars、automation_set |
-| MIDI | midi_import、midi_export、midi_original、clip_midi_get、clip_midi_edit、clip_transform |
-| シンセ | synth_schema、synth_get、synth_set、sfx_place |
-| VST3 | plugin_scan、plugin_probe、plugin_add、plugin_remove、plugin_move、plugin_bypass、plugin_parameters、plugin_set、plugin_preset_load、plugin_preset_save、plugin_performance、plugin_gui_open、plugin_gui_manual_open、plugin_gui_screenshot、plugin_gui_action、plugin_gui_file、plugin_gui_commit、plugin_gui_close、keyswitch_resolve、keyswitch_place |
-| 試聴と出力 | transport_play、transport_stop、transport_seek、audio_render、audio_render_start、audio_render_status、audio_render_cancel、audio_analyze、audio_preview |
+| Session | `session_status`, `session_get`, `session_new`, `session_open`, `session_save`, `session_undo`, `session_redo`, `session_batch`, `session_history`, `session_audit_get`, `session_shutdown` |
+| Settings | `settings_get`, `settings_set` |
+| Arrangement | `timeline_tempo`, `timeline_meter`, `track_add`, `track_remove`, `track_mix`, `track_audit`, `source_create`, `source_fork`, `clip_place`, `clip_edit`, `clip_duplicate`, `clip_remove`, `clip_split_bars`, `automation_set` |
+| MIDI | `midi_import`, `midi_export`, `midi_original`, `clip_midi_get`, `clip_midi_edit`, `clip_transform` |
+| Synthesis | `synth_schema`, `synth_get`, `synth_set`, `sfx_place` |
+| VST3 | `plugin_scan`, `plugin_probe`, `plugin_add`, `plugin_remove`, `plugin_move`, `plugin_bypass`, `plugin_parameters`, `plugin_set`, `plugin_preset_load`, `plugin_preset_save`, `plugin_performance`, `plugin_gui_open`, `plugin_gui_manual_open`, `plugin_gui_screenshot`, `plugin_gui_action`, `plugin_gui_file`, `plugin_gui_commit`, `plugin_gui_close`, `keyswitch_resolve`, `keyswitch_place` |
+| Playback and export | `transport_play`, `transport_stop`, `transport_seek`, `audio_render`, `audio_render_start`, `audio_render_status`, `audio_render_cancel`, `audio_analyze`, `audio_preview` |
 
-## 制作の流れ
+## Production workflow
 
-1. session_status で設定と再生位置、session_get でトラックや素材のIDを取得します。
-2. track_add で instrument または bus を作ります。音色は synth_set に渡したJSONを初期値で補完し、完全なパッチにします。synth_schema で合成方式、エンベロープ、LFO、マトリクスの指定を確認できます。
-3. MIDIを取り込むには midi_import に外部ファイルの path または base64 を渡します。MIDIを使わない場合は source_create で notes と cc を直接定義します。sfx_place は音高・長さ・ベロシティを直接指定する効果音用の配置ツールです。
-4. clip_place で素材をトラックと小節に割り当てます。同じ素材を使う各クリップには独立した位置、オフセット、長さ、トランスポーズ、ベロシティ倍率を指定できます。
-5. audio_analyze と audio_preview で小節ごとの聴感・音響特徴を確認し、track_mix や automation_set でミックスを調整します。
-6. session_save と audio_render でプロジェクトとWAVを保存し、必要に応じて stemsDir に各トラック・バスのWAVを出力します。
+1. Call `session_status` for settings and playback position, and `session_get` for track and source IDs.
+2. Create an `instrument` or `bus` track with `track_add`. `synth_set` fills omitted settings with defaults to create a complete patch. `synth_schema` describes synthesis modes, envelopes, LFOs, and the modulation matrix.
+3. Import MIDI with `midi_import` using `path` or `base64`. To author notes directly, use `source_create` with `notes` and `cc`. Use `sfx_place` to place a sound effect by pitch, duration, and velocity.
+4. Assign source material to a track and time position with `clip_place`. Clips that share a source can have independent positions, offsets, lengths, transpose values, and velocity multipliers.
+5. Use `audio_analyze` and `audio_preview` to check selected bars. Adjust the mix with `track_mix` and `automation_set`.
+6. Use `session_save` and `audio_render` to save a project and WAV. Supply `stemsDir` to write individual track and bus WAVs.
 
-最小の素材の例
+Minimal source example
 
     {
       "name": "Pulse",
@@ -37,69 +37,67 @@ tools/list の inputSchema、description、required で各ツールを確認で�
       "cc": [{"tick": 0, "cc": 1, "value": 40, "channel": 0}]
     }
 
-時間の座標は、四分音符あたり960のtickと、1始まりのbarを使います。同じ位置引数に tick と bar を同時指定しないでください。小節の長さはその時点の拍子に従います。MIDIチャンネルは0–15、ノート番号とCCは0–127です。ミキサーはゲインが−100〜+12 dB、パンが−1〜+1、送信は sends の各要素に bus、gain、pre を渡します。ルーティングは有向非循環です。 track_mix の toggle は mute または solo を現在値から反転します。
+Time uses 960 ticks per quarter note and one-based bar numbers. Supply either `tick` or `bar` for a position. Bar length follows the time signature at that position. MIDI channels are 0–15, and note and CC numbers are 0–127. Mixer gain ranges from −100 to +12 dB, and pan ranges from −1 to +1. Each element in `sends` specifies `bus`, `gain`, and `pre`. Routing is a directed acyclic graph. Set `track_mix`'s `toggle` to `mute` or `solo` to flip the current value.
 
-source_fork は元の素材のIDを保ち、変更済み素材に新しいIDを割り当てます。既存クリップを変更済み素材に切り替えるときは clip_edit の values.source で参照を更新します。session_batch は operations に {name, arguments} の配列を受け取り、すべてが妥当なら1回のUndoステップとして適用します。track_add、source_create、clip_place に一意な id を明示すると、後続の同一バッチ内の操作からそのIDを参照できます。
+`source_fork` preserves the original source ID and assigns a new ID to the edited source. To point an existing clip to the new source, set `values.source` in `clip_edit`. `session_batch` accepts an `operations` array of `{name, arguments}` objects and applies a valid batch as one undo step. Supply a unique `id` to `track_add`, `source_create`, or `clip_place` so later operations in the same batch can refer to it.
 
-automation_set の points は昇順の {tick, value} です。可変項目は gain、pan、cutoff、plugin:インスタンスID:パラメーターID です。VST3パラメーターは正規化値0–1を使います。plugin_parameters はID、表示名、既定値、現在値、表示用文字列を返します。
+`automation_set` takes `points` as a series of `{tick, value}` objects in ascending tick order. Supported targets are `gain`, `pan`, `cutoff`, and `plugin:<instance ID>:<parameter ID>`. VST3 parameters use normalized values from 0 to 1. `plugin_parameters` reports IDs, display names, defaults, current values, and display strings.
 
-clip_midi_get は対象クリップの元素材のノート配列、CC、プロジェクトリビジョンを返します。clip_midi_edit の operation は add、update、remove で、update／remove の index はこの配列の0始まりの位置です。note の tick は素材内の位置です。並行編集がある場合は expectedSource と revision を併用してください。編集したクリップだけが独立した素材を参照します。
+`clip_midi_get` returns the source note array, CC events, and project revision for a clip. `clip_midi_edit` supports `add`, `update`, and `remove`. For `update` and `remove`, `index` is the zero-based position in the array. `note.tick` is relative to the source. Supply both `expectedSource` and `revision` when edits may overlap. Editing creates an independent source for the edited clip.
 
-clip_transform は reverse_midi、reverse_audio、quantize、transpose を扱います。reverse_audio はクリップ区間の合成済み音声をインサート前で反転します。同一トラックの他クリップと重なっている場合は指定できません。
+`clip_transform` supports `reverse_midi`, `reverse_audio`, `quantize`, and `transpose`. `reverse_audio` reverses the synthesized clip region before insert effects and requires that it not overlap another clip on the same track.
 
-## トラックの発音と音域
+## Track audibility and pitch range
 
-MCPの起動時案内や resources/read の tbda://skills/track-audibility から、全トラックを検証する手順を取得できます。prompts/get では track-audibility を指定します。
+Read `tbda://skills/track-audibility` with `resources/read`, or request `track-audibility` with `prompts/get`. The MCP startup instructions also point to this workflow.
 
     track_audit {}
     track_audit {"track":"TRACK_ID","probe":true,"maxProbes":12}
     track_audit {"track":"TRACK_ID","probeKeys":[28,35,40],"channel":0,"velocity":96,"minKey":36,"maxKey":84}
 
-firstBar と bars は編曲上の集計範囲を指定します。probeKeys または probe を使う音響チェックには1つの音源トラックが必要です。結果は移調後の音高ごとの件数と、テストしたキーの response／no_response／inconclusive、ピーク、RMS、背景音です。プローブはドライ音源に指定MIDIを送るため、曲中のアーティキュレーションやエフェクト後の最終出力は keyswitch_resolve、audio_analyze、audio_preview で確認します。
+`firstBar` and `bars` set the range to audit. Probes using `probeKeys` or `probe` require one instrument track. Results include counts by transposed pitch and the peak, RMS, and background level for each tested key, classified as `response`, `no_response`, or `inconclusive`. Probes send MIDI to the dry instrument. Use `keyswitch_resolve`, `audio_analyze`, and `audio_preview` to check articulations in context and the final output after effects.
 
-## キースイッチ
+## Keyswitches
 
-MCP起動時の instructions が内蔵スキルを案内します。完全な手順は resources/read の tbda://skills/vst-keyswitch、または prompts/get の vst-keyswitch から読み込めます。
+Read `tbda://skills/vst-keyswitch` with `resources/read` or request `vst-keyswitch` with `prompts/get`.
 
     keyswitch_resolve {"track":"TRACK_ID","instrument":"Exact library and patch","articulation":"Legato"}
     keyswitch_place {"track":"TRACK_ID","articulation":"Legato","tick":900,"length":45,"channel":0}
 
-keyswitch_resolve は、指定したbus／channelに対するVST3 IKeyswitchControllerの一致を優先します。情報が取得できない場合はメーカー公式ドメインと確認できる場合に限り、既知のPDF、ドメイン指定検索、メーカー公式ページ上のPDFリンクを確認します。直接確認できた公式PDFを pdfUrl で指定できます。firstPage と pages でOCR範囲を変更し、refresh で再取得できます。
+`keyswitch_resolve` prioritizes matches from the VST3 `IKeyswitchController` for the requested bus and channel. When that information is unavailable and the vendor domain can be verified, TBDA checks known PDFs, searches that domain, and looks for PDF links on official pages. Supply a verified official PDF as `pdfUrl`, adjust OCR coverage with `firstPage` and `pages`, or set `refresh` to fetch again.
 
-プラグインから数字を一意に確認できた場合、keyswitch_place が音楽トラックに短いトリガーを配置します。PDF由来の結果にはページ番号と抜粋が含まれ、配置操作を確定するには key でMIDIノート番号を指定します。キー名のオクターブ基準は製品間で異なります。検索サービス、PDF公開状況、認証、OCR言語やページ品質によっては候補が得られません。
+When the plug-in identifies a single key, `keyswitch_place` adds a short MIDI trigger to the track. PDF results include page numbers and excerpts. Confirm a PDF-derived result by supplying the numeric MIDI note as `key`. Key names and octave labels vary across products. Search availability, PDF access, authorization, OCR language, and page quality can affect results.
 
-## サンプルと特徴量
+## Audio output and analysis
 
-WAVは48 kHz／2チャンネル／PCM24です。audio_preview の圧縮形式は同じサンプルレートのステレオIMA ADPCM WAVで、インラインは35秒までです。audio_analyze の featureFrames は出力時間を等分してまとめる数で、1–128を指定します。短い音声では解析可能フレーム数に制限されます。クロマ順は C, C#, D, D#, E, F, F#, G, G#, A, A#, B です。ピークはサンプルピーク、統合LUFSは48 kHzのK-weightingと絶対／相対ゲートを用い、400 msの分析区間に満たない場合やゲートを通過する区間がない場合はnullです。
+WAV exports use 48 kHz stereo PCM24. `audio_preview` uses stereo IMA ADPCM WAV at the same sample rate, with a 35-second limit for inline responses. `audio_analyze` uses `featureFrames` to divide the output into 1–128 evenly spaced analysis intervals. Short audio may yield fewer frames. Chroma bins are ordered C, C#, D, D#, E, F, F#, G, G#, A, A#, B. Peak refers to sample peak. Integrated LUFS uses 48 kHz K-weighting and absolute and relative gates. It returns `null` when the analyzed range is shorter than 400 ms or no block passes the gates.
 
 - [Model Context Protocol 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - [Model Context Protocol 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25)
 - [Steinberg IKeyswitchController](https://steinbergmedia.github.io/vst3_doc/vstinterfaces/classSteinberg_1_1Vst_1_1IKeyswitchController.html)
 
+## VST3 editors
 
+Use `plugin_parameters`, `plugin_set`, and `plugin_preset_load` for settings exposed by the standard API.
 
-## 専用VST3エディター
+1. Pass the instance ID to `plugin_gui_open`.
+2. Call `plugin_gui_screenshot` for an `image/png` and find its width, height, and `imageId` in `structuredContent`.
+3. Pass `imageId` and `action` to `plugin_gui_action`. Actions `click`, `double_click`, `move`, and `scroll` take image-relative `x` and `y`. `drag` also takes `toX` and `toY`. Use `text` for text input and `key` for keys. Take a new screenshot after a dialog opens or the editor resizes.
+4. When the standard Windows file dialog opens, pass the absolute path to an existing file to `plugin_gui_file`.
+5. Call `plugin_gui_commit` to save changes and `plugin_gui_close` to close the editor.
 
-標準APIで操作できるパラメーターとプリセットは plugin_parameters、plugin_set、plugin_preset_load を使います。
+`plugin_gui_manual_open` opens a normal desktop window for human interaction. Use `plugin_gui_commit` when editing is complete. `plugin_move` uses a zero-based `position` in the track or master FX rack.
 
-1. plugin_gui_open にインスタンスIDを渡します。
-2. plugin_gui_screenshot から image/png と structuredContent の幅、高さ、imageId を取得します。
-3. plugin_gui_action に imageId と action を渡します。click、double_click、move、scrollは画像内の x、yを、dragは追加で toX、toYを指定します。textには text、keyには key を渡します。ダイアログの出現やサイズ変更後は画像を取得し直します。
-4. 標準Windowsファイル選択が開いたら、plugin_gui_file に既存ファイルの絶対パスを渡します。
-5. plugin_gui_commit で変更を保存し、plugin_gui_close で閉じます。
+`plugin_performance` returns recent DSP time, total time, the real-time processing ratio, and worker memory information.
 
-plugin_gui_manual_open は人間用の通常ウィンドウを開きます。人間が編集を終えたら plugin_gui_commit で反映します。plugin_move の position はトラックまたはマスターのエフェクトラック内で0始まりです。
+## Background export and history
 
-plugin_performance は直近のDSP処理時間、全体時間、実時間換算比率、ワーカーのメモリ情報を返します。
+`transport_play` returns while the instrument initializes. Its signal path is `realtime-blocks`. In `session_status`, `transport.playing` reports whether playback is requested, `buffering` indicates that output is pending, and `previewPending` indicates that instruments are still being prepared. Use `renderedBlocks`, `underruns`, and `latencySamples` to inspect real-time processing. `transport_seek` works during playback and while stopped. Changing `mute` or `solo` through `track_mix` keeps playback running.
 
-## バックグラウンド書き出しと履歴
+`audio_render` waits for completion. `audio_render_start` returns a `job` ID. Use `audio_render_status` to check for `queued`, `rendering`, `writing`, `complete`, `failed`, or `cancelled`. `audio_render_cancel` requests cancellation and waits for any active VST3 call to return. The job captures its render range and project revision at startup.
 
-transport_play は音源の初期化を待たずに返ります。再生信号は realtime-blocks です。session_status の transport.playing が再生要求中、buffering が出力の準備待ち、previewPending が音源準備中を表します。renderedBlocks、underruns、latencySamples でリアルタイム処理を確認できます。transport_seek は再生中も停止中も使えます。track_mix の mute／solo 操作後も再生が継続します。
+`protectHeadroom` is enabled by default. Results include `appliedGainDb`, `cacheHits`, and `tracksRendered`. `allowPluginFallback` lets TBDA bypass a failed effect or silence a failed instrument. `softenEnd` applies a 4 ms fade at the end. It defaults to off for explicit bar-range exports.
 
-audio_render は完了まで待ちます。audio_render_start は job を返し、audio_render_status で queued、rendering、writing、complete、failed、cancelled を取得できます。audio_render_cancel はキャンセルを要求します。VST3の処理中は当該プラグインの戻りを待ちます。範囲とプロジェクトのリビジョンは開始時に固定します。
+Pass a history `entry` from `session_history` to `session_audit_get` to inspect MCP or CLI requests and responses. Large payloads are represented by their byte count.
 
-既定で protectHeadroom が有効です。結果には appliedGainDb、cacheHits、tracksRendered が入ります。allowPluginFallback を有効にすると、異常なエフェクトのバイパスや異常な楽器の無音化を許可します。softenEnd は終端を4 msでフェードします。小節範囲を明示した書き出しでは既定で無効です。
-
-session_history の entry を session_audit_get に渡すと、MCP／CLIの要求と応答を確認できます。サイズが大きいデータはバイト数表示に置き換えられます。
-
-内蔵スキルの入口は tbda://skills/audio-production です。音源に必要な処理だけを行い、VST3標準APIと公式マニュアルを優先します。
+Read `tbda://skills/audio-production` for the built-in production skill. It favors source-preserving processing, standard VST3 APIs, and official manuals.

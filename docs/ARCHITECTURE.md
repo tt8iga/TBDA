@@ -1,37 +1,37 @@
-# アーキテクチャ
+# Architecture
 
-| モジュール | 責務 |
+| Modules | Responsibilities |
 |---|---|
-| project、midi、demo、snap | プロジェクトモデル、タイムライン、参照・範囲の検証、SMF、デモ |
-| storage | .tbdaヘッダー、チェックサム、圧縮、旧 .tessera の変換 |
-| synth、render、realtime、wave、player、analysis | 合成、トラック・バス処理、差分キャッシュ、オフラインWAV、再生、特徴量 |
-| vst、vst_worker、vst_editor | VST3 ABI、メインバス処理、隔離ワーカー、専用デスクトップとGUI |
-| keyswitch | VST3キースイッチ、公式マニュアル取得、Windows OCR |
-| engine、preview、track_audit、catalog、transport | トランザクション、履歴と自動保存、書き出しジョブ、MCP、ローカルIPC |
-| ui、ui_detail、piano、rack、shortcuts | Studio、ピアノロール、FXラック、CLI、MCP JSONビューア |
+| `project`, `midi`, `demo`, `snap` | Project model, timeline, reference and range validation, Standard MIDI Files, demo project |
+| `storage` | .tbda header, checksum, compression, and legacy .tessera migration |
+| `synth`, `render`, `realtime`, `wave`, `player`, `analysis` | Synthesis, track and bus processing, incremental caching, offline WAV, playback, and audio features |
+| `vst`, `vst_worker`, `vst_editor` | VST3 ABI, main buses, isolated workers, and private desktops and editors |
+| `keyswitch` | VST3 keyswitches, official manual retrieval, and Windows OCR |
+| `engine`, `preview`, `track_audit`, `catalog`, `transport` | Transactions, history, autosave, export jobs, MCP, and local IPC |
+| `ui`, `ui_detail`, `piano`, `rack`, `shortcuts` | Studio, piano roll, FX rack, CLI, and MCP JSON viewer |
 
-## プロセスとレンダリング
+## Processes and rendering
 
-StudioはWin32ウィンドウです。ローカルエンジンは同一ユーザーの名前付きパイプを複数接続できます。ミックスダウン、波形分析、再生用レンダーはプロジェクトのスナップショットを取得後、編集ロックを解放して実行します。書き出し・解析は一度に1件ずつ実行し、その内部では独立したインストゥルメントトラックを最大3件並行処理します。リアルタイム再生は専用のVSTインスタンスを持ち、WAV出力と独立しています。音声リバースを指定した区間は、反転に必要な信号をメモリ内で前処理します。
+Studio uses a native Win32 window. The local engine accepts multiple named-pipe connections under the same user account. Mixdown, waveform analysis, and playback preparation take a project snapshot and release the edit lock before processing. Export and analysis run one job at a time, with up to three independent instrument tracks processed in parallel per job. Real-time playback uses dedicated VST instances independently of WAV export. Reverse-audio regions are prepared in memory.
 
-音声は48 kHz・ステレオfloatで合成します。トラックを処理してからバス、センド、マスターへ送ります。差分キャッシュのキーはサンプル数、テンポ・拍子、クリップ範囲、参照素材、シンセ設定、プラグイン設定・更新時刻、該当オートメーションを含みます。フェーダー、パン、センドはキャッシュの後で適用します。単一トラックの変更時は対応する工程を再計算し、バス以後を再合成します。キャッシュは最大96 MiBです。1件が48 MiBを超える場合は保持しません。オフセット付きレンダーは曲頭から計算して指定範囲を切り出します。
+The engine mixes stereo floating-point audio at 48 kHz and routes processed tracks through sends, buses, and the master. Cache keys include sample count, tempo and meter, clip ranges, source material, synth settings, plug-in settings and modification time, and relevant automation. Fader, pan, and send settings are applied after the cache stage. A track edit recomputes the affected stage and remixes downstream buses. The cache is capped at 96 MiB and holds only entries up to 48 MiB. Render ranges with an offset are calculated from the start of the project and then sliced.
 
-WAVはPCM24を小さなブロックに変換し、一時ファイルをフラッシュして対象ファイルを原子的に置き換えます。試聴スレッドは最大1024フレームの単位で、MIDI・CCをトリガーし、トラックとインサート、センド、バス、マスターを処理してWindowsのwaveOutへ供給します。独立したVSTには同時に処理を要求します。ミュート・ソロ変更とシークは短いフェードでつなぎます。分岐のプラグイン遅延と合流点の遅延を揃え、シークでは以前のノートを解放し、移動先で継続中のノートとCCを再送します。フルスケール超過を検知し、保護が有効な場合は共通の固定ゲインを適用します。VST3失敗は既定でエラーにします。ステムを含む出力では各WAV単位で置き換えます。
+WAV export converts float audio to PCM24 in small blocks, flushes a temporary file, and atomically replaces the destination. Playback triggers MIDI and CC in blocks of up to 1024 frames and processes tracks, inserts, sends, buses, and the master before sending audio to Windows waveOut. Independent VSTs receive processing requests in parallel. Short fades smooth mute, solo, and seek transitions. At routing joins, latency compensation aligns branches. Seeking releases previous notes and resends held notes and CC state at the destination. Headroom protection detects peaks above full scale and applies a common fixed gain when enabled. VST3 failures abort export by default. Stem exports replace each WAV independently.
 
 ## VST3
 
-x64ワーカーはWindows Job Objectに1インスタンスずつ収容します。空き物理メモリに応じたオフライン用の上限は4、6、8のいずれかで、開いているエディターを保ち、空きが必要なら古い未使用ワーカーを終了します。プラグインの処理状態はレンダーごとに終了させ、インスタンスとプリセットを保持します。音声と処理進捗は共有メモリを使用します。リアルタイム用ワーカーは kRealtime で処理を継続し、ブロック単位の要求と返答をイベントで同期します。制限時間内に応答できなかったワーカーは個別に切り離します。ワーカーが進行を通知できなくなったときは監視側が終了させます。制御メッセージにはイベントと小さなJSONファイルを使います。
+Each x64 worker instance runs inside a Windows Job Object. The offline pool holds up to 4, 6, or 8 workers based on available RAM. It preserves open editors and evicts the oldest idle workers when space is needed. Each render ends its processing session while keeping the plug-in instance and preset loaded. Audio and progress use shared memory. Real-time workers process in `kRealtime` and synchronize each block request and response with events. The host isolates workers that miss their deadline, and a watchdog terminates workers that stop reporting progress. Control messages use events and small JSON files.
 
-VSTインストゥルメントはMIDI送信前に無音でウォームアップします。プラグインの申告遅延に応じて先頭を詰め、ゼロ信号で末尾をフラッシュします。処理中に遅延が変わる場合は出力を拒否します。プラグイン負荷はDSP呼び出し時間とサンプル尺から計測し、ワーカーのプライベートメモリも取得します。
+VST instruments warm up with silence before receiving MIDI. The renderer compensates for reported latency by advancing the output and flushing the tail with zeros. It rejects output if latency changes during processing. Plug-in metrics include DSP call time relative to audio duration and private memory usage.
 
-AI用GUIはワーカー専用Win32デスクトップに表示されます。StudioからOpenを選ぶと、同じワーカー隔離を使い、人間が操作する通常のWindowsデスクトップにエディターを表示します。操作を画像座標から変換して、同じプロセスのエディターまたはダイアログへ配送します。Job Objectと専用デスクトップはクラッシュとGUIの分離に使います。プラグインは実行ユーザーの権限を持ちます。
+AI operations use a private Win32 desktop. Selecting **Open** in Studio uses the same worker isolation and opens the editor on the normal Windows desktop for manual interaction. The host maps image coordinates to the editor or dialog in the same process. Job Objects and private desktops isolate crashes and GUI operations. Plug-ins run with the current user's permissions.
 
-## 保存形式
+## File format
 
-コンテナは、8バイトの TBDA CR LF SUB LF、4バイトのバージョン1、8バイトの展開長、64バイトの小文字16進SHA-256、XPRESS Huffmanペイロードの順です。整数はリトルエンディアンです。展開後はインデント2と末尾LFを持つUTF-8 JSONで、format=tbda.session、version=2を含みます。公開APIの session_get でも内容を確認できます。
+The container starts with eight bytes for `TBDA CR LF SUB LF`, followed by a four-byte version number (1), an eight-byte uncompressed length, a 64-byte lowercase hexadecimal SHA-256 checksum, and an XPRESS Huffman payload. Integers use little-endian encoding. The payload expands to UTF-8 JSON with two-space indentation and a final line feed. It contains `format=tbda.session` and `version=2`. Use `session_get` to inspect the document through the public API.
 
-format=tessera.session、version=1の旧JSONを開くと、モデルを検証してメモリ上で移行します。移行後の保存先は .tbda です。復旧とUndo／Redoには圧縮スナップショットを使います。
+When a legacy JSON file with `format=tessera.session` and `version=1` is opened, TBDA validates and migrates the model in memory. The migrated project saves as `.tbda`. Recovery, undo, and redo use compressed snapshots.
 
-## 自動検証
+## Automated verification
 
-標準テストではMIDI往復、旧形式の移行、圧縮破損検出、差分キャッシュ、音声特徴、PCM24、ADPCM、MCP、バックグラウンド出力、VST3再利用、プラグイン異常終了、遅延のサンプル位置を確認します。実機音声テストではVSTがリアルタイム処理で発音すること、シークのノート追跡と遅延も検証します。専用GUI、OCR、オンラインPDFの実機テストはREADMEに記載した環境変数で有効化できます。
+Standard tests cover MIDI round trips, legacy migration, compressed-file corruption detection, incremental caching, audio analysis, PCM24, ADPCM, MCP, background export, VST3 reuse, plug-in crashes, and sample-accurate latency. Optional audio tests check real-time VST output, note chasing on seek, and latency. The [README](../README.md) lists the environment variables for private desktop, OCR, and online PDF tests.
