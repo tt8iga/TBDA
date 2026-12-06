@@ -10,3 +10,5 @@
 *.wav binary
 vendor/** -text -whitespace
 licenses/** -text -whitespace
+*.exe binary
+*.zip binary

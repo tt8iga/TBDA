@@ -4,7 +4,7 @@
 
 Built with OpenAI GPT-6.2 Sol. 
 
-TBDA is a native Windows DAW for creating background music with AI and editing arrangements in Studio. It supports Windows 10 and 11 x64. Extract the distribution ZIP and run **TBDA.exe**.
+TBDA is a native Windows DAW for creating background music with AI and editing arrangements in Studio. It supports Windows 10 and 11 x64. Download the Windows x64 bundle, extract it, and run **TBDA.exe**. [Download TBDA 1.0.0](release/TBDA-1.0.0-Windows-x64.zip)
 
 ## Listen to a demo
 
