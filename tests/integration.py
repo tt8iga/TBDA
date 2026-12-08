@@ -59,7 +59,11 @@ try:
     assert greeting["protocolVersion"] == "2025-11-25" and greeting["serverInfo"]["name"] == "tbda"
     assert "avoid unnecessary FX" in greeting["instructions"]
     production = legacy.rpc("resources/read", {"uri": "tbda://skills/audio-production"})
-    assert "Do not insert unnecessary audio effects." in production["contents"][0]["text"]
+    production_text = production["contents"][0]["text"]
+    assert "Do not insert unnecessary audio effects." in production_text
+    assert "## Rhythm and groove" in production_text
+    assert "C4 = MIDI 60" in production_text and "960 ticks per quarter note" in production_text
+    assert production_text in greeting["instructions"]
     audible_skill = legacy.rpc("resources/read", {"uri": "tbda://skills/track-audibility"})
     assert "track_audit" in audible_skill["contents"][0]["text"]
     assert legacy.rpc("prompts/get", {"name": "track-audibility"})["messages"]
@@ -74,6 +78,7 @@ try:
                    "io.modelcontextprotocol/clientCapabilities": {}}
     discovery = modern.rpc("server/discover")
     assert "2026-07-28" in discovery["supportedVersions"] and discovery["resultType"] == "complete"
+    assert production_text in discovery["instructions"]
     assert modern.rpc("tools/list")["resultType"] == "complete"
     status = modern.call("session_status")
     assert status["title"] == "Untitled session", status

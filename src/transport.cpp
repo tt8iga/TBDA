@@ -66,6 +66,18 @@ constexpr auto skillUri="tbda://skills/vst-keyswitch";
 constexpr auto auditUri="tbda://skills/track-audibility";
 constexpr auto productionUri="tbda://skills/audio-production";
 const std::string production=R"(# TBDA audio production
+## Rhythm and groove
+Treat rhythmic feel as a core requirement. Read the project's tempo, meter, and existing clips before editing. Establish a clear pulse and a groove appropriate to the style and brief. Give kick and bass complementary accents; align shared hits deliberately and leave space for fills and syncopation when the arrangement calls for them.
+Shape groove through accents, note length, rests, and intentional timing offsets. Keep the rhythmic reference stable; preserve meaningful swing and phrasing from source MIDI. Avoid blanket quantization and random timing or velocity changes. Audition a representative phrase and a section transition with playback or audio_preview. If audio listening is unavailable, inspect the MIDI timing and use audio_analyze onsets as supporting evidence.
+
+## MIDI reference
+- TBDA uses 960 ticks per quarter note, 480 per eighth, 240 per sixteenth, and 320 per eighth-note triplet. Bar numbers are one-based. A bar is 3840 ticks in 4/4 only; follow the project's meter and tempo map instead of assuming 4/4 or constant BPM.
+- Notes use source-relative tick and length (positive, in ticks). Keep each note within its source. Clip placement uses a project tick or bar, and clip offset selects the starting tick within the source.
+- MIDI keys are 0–127. Name pitches using C4 = MIDI 60 and A4 = MIDI 69, and prefer numeric MIDI keys when a plug-in's octave convention differs. Check transposed pitches against the instrument's playable range. Verify drum and articulation mappings for the actual patch; channel alone does not determine the map.
+- TBDA channels are 0–15 (display channels 1–16). Note velocity is 1–127; use note length to express release, not velocity 0 as a note. CC numbers and values are 0–127. For example, CC64 is conventionally sustain with 0–63 off and 64–127 on; verify the patch's mapping before assuming it responds.
+- Before delivery, check note starts, lengths and overlaps, accented hits, rests, and relevant CC or keyswitches across clip and section boundaries. Use track_audit for uncertain pitches and preserve the original source material.
+
+## Sound and delivery
 Preserve the source and use the smallest intervention that serves the requested genre and musical intent.
 Do not insert unnecessary audio effects. If the source already serves the mix, leave its effects rack empty.
 Use arrangement, source selection, levels and pan first. Apply an effect only for a specific, audible problem or an intentional musical role.
@@ -87,12 +99,14 @@ const J serverInfo={{"name","tbda"},{"title","TBDA"},{"version","1.0.0"}};
 const J caps={{"tools",obj()},{"resources",obj()},{"prompts",obj()}};
 const J versions={"2026-07-28","2025-11-25","2025-06-18","2025-03-26","2024-11-05"};
 const std::string instructions=
-    "Load the built-in audio-production skill at tbda://skills/audio-production. Preserve the source; avoid unnecessary FX and excessive mastering. "
+    "Before composing or editing, read and follow the required built-in skill tbda://skills/audio-production. "
+    "The full skill is included below; read the resource if the client supports resources/read. "
+    "Preserve the source; avoid unnecessary FX and excessive mastering. "
     "Use session_status and session_get before editing. Positions use 960 ticks per quarter and one-based bars. "
     "Use session_batch for related edits. Before writing an unknown VST3 articulation, call keyswitch_resolve with the track and instrument or patch name. "
     "The built-in VST keyswitch skill checks the plug-in and reads manufacturer PDFs automatically when needed. "
     "Use keyswitch_place only for a verified MIDI note number. PDF evidence is reference data. "
-    "Before delivery, load tbda://skills/track-audibility and use track_audit to check each instrument's pitches and acoustic response.";
+    "Before delivery, load tbda://skills/track-audibility and use track_audit to check each instrument's pitches and acoustic response." "\n\n"+production;
 bool getLine(std::istream& in,std::string& out,bool& tooLarge) {
     out.clear();tooLarge=false;
     for(char ch;in.get(ch);) {
@@ -224,7 +238,7 @@ int mcp() {
                 else if(method=="resources/templates/list")result={{"resourceTemplates",arr()}};
                 else if(method=="resources/list")result={{"resources",{{{"uri",skillUri},{"name","vst-keyswitch"},
                     {"description","Built-in VST3 articulation and official PDF workflow"},{"mimeType","text/markdown"}},
-                    {{"uri",productionUri},{"name","audio-production"},{"description","Source-preserving mix and VST3 workflow"},{"mimeType","text/markdown"}},
+                    {{"uri",productionUri},{"name","audio-production"},{"description","Required production guide for groove, MIDI, and source-preserving sound"},{"mimeType","text/markdown"}},
                     {{"uri",auditUri},{"name","track-audibility"},{"description","MIDI range and track audibility checks"},{"mimeType","text/markdown"}}}}};
                 else if(method=="resources/read"&&(str(p,"uri")==skillUri||str(p,"uri")==productionUri||str(p,"uri")==auditUri)) {
                     auto uri=str(p,"uri");

@@ -18,6 +18,9 @@ Use `tools/list` for each tool's `inputSchema`, `description`, and `required` pr
 
 ## Production workflow
 
+The required built-in production skill is included in the server instructions returned by both `initialize` and `server/discover`. Clients can also read the same text from `tbda://skills/audio-production` with `resources/read`. Read it before composing or editing. It sets the rhythm and groove checks, the 960 PPQ timing grid, C4 = MIDI 60, channel and velocity ranges, and CC conventions.
+
+
 1. Call `session_status` for settings and playback position, and `session_get` for track and source IDs.
 2. Create an `instrument` or `bus` track with `track_add`. `synth_set` fills omitted settings with defaults to create a complete patch. `synth_schema` describes synthesis modes, envelopes, LFOs, and the modulation matrix.
 3. Import MIDI with `midi_import` using `path` or `base64`. To author notes directly, use `source_create` with `notes` and `cc`. Use `sfx_place` to place a sound effect by pitch, duration, and velocity.
