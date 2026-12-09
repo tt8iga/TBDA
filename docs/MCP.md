@@ -89,6 +89,8 @@ Use `plugin_parameters`, `plugin_set`, and `plugin_preset_load` for settings exp
 4. When the standard Windows file dialog opens, pass the absolute path to an existing file to `plugin_gui_file`.
 5. Call `plugin_gui_commit` to save changes and `plugin_gui_close` to close the editor.
 
+Screenshot metadata includes the capture method (print-window, native-child, or window-dc). TBDA tries native child views and the window device context when the initial capture is blank. If no method returns usable editor pixels, the tool reports an error. Try again after the editor loads or use plug-in parameters or the manual editor.
+
 `plugin_gui_manual_open` opens a normal desktop window for human interaction. Use `plugin_gui_commit` when editing is complete. `plugin_move` uses a zero-based `position` in the track or master FX rack.
 
 `plugin_performance` returns recent DSP time, total time, the real-time processing ratio, and worker memory information.

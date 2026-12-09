@@ -248,6 +248,7 @@ try:
             assert png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)>1000
             return shot["structuredContent"]
         shot = screenshot()
+        assert shot["captureMethod"] == "native-child", shot
         modern.call("plugin_gui_action", plugin=ins, action="click", imageId=shot["imageId"], x=55, y=65)
         time.sleep(0.15)
         modern.call("plugin_gui_commit", plugin=ins)

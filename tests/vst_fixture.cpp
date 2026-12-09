@@ -48,8 +48,18 @@ class View final : public IPlugView {
             auto label=v->fileLoaded?L"File loaded":L"Open file";
             TextOutW(dc,35,117,label,int(wcslen(label)));
         };
-        if(m==WM_PRINT||m==WM_PRINTCLIENT){draw(HDC(a));return 0;}
-        if(m==WM_PAINT){PAINTSTRUCT ps{};auto dc=BeginPaint(w,&ps);draw(dc);EndPaint(w,&ps);return 0;}
+        if(m==WM_PRINT||m==WM_PRINTCLIENT) {
+            // Simulate a view that paints blank through the host's PrintWindow but
+            // can render into a DC when its client HWND is addressed directly.
+            if(m==WM_PRINTCLIENT&&b==(PRF_CLIENT|PRF_ERASEBKGND))draw(HDC(a));
+            else {RECT r{};GetClientRect(w,&r);FillRect(HDC(a),&r,HBRUSH(GetStockObject(WHITE_BRUSH)));}
+            return 0;
+        }
+        if(m==WM_PAINT){
+            PAINTSTRUCT ps{};auto dc=BeginPaint(w,&ps);
+            FillRect(dc,&ps.rcPaint,HBRUSH(GetStockObject(WHITE_BRUSH)));
+            EndPaint(w,&ps);return 0;
+        }
         return DefWindowProcW(w,m,a,b);
     }
 public:

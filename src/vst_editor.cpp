@@ -35,27 +35,119 @@ HWND childAt(HWND window,POINT screen) {
 void post(HWND w,UINT m,WPARAM a=0,LPARAM b=0) {
     require(w&&processWindow(w)&&PostMessageW(w,m,a,b),"Cannot send input to this plug-in window");
 }
-std::string png(HWND window,int w,int h) {
+constexpr DWORD CaptureFill=0x0019ac73;
+struct CaptureSurface {
+    HDC dc=CreateCompatibleDC(nullptr);
+    HBITMAP bitmap=nullptr;
+    HGDIOBJ previous=nullptr;
+    DWORD* pixels=nullptr;
+    int width,height;
+    CaptureSurface(int w,int h):width(w),height(h) {
+        BITMAPINFO info{};
+        info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+        info.bmiHeader.biWidth=w;info.bmiHeader.biHeight=-h;
+        info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;
+        void* data=nullptr;
+        bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&data,nullptr,0);
+        pixels=static_cast<DWORD*>(data);
+        if(dc&&bitmap)previous=SelectObject(dc,bitmap);
+    }
+    ~CaptureSurface() {
+        if(previous&&previous!=HGDI_ERROR)SelectObject(dc,previous);
+        if(bitmap)DeleteObject(bitmap);
+        if(dc)DeleteDC(dc);
+    }
+    bool valid()const{return dc&&pixels&&previous&&previous!=HGDI_ERROR;}
+    void clear(){GdiFlush();std::fill_n(pixels,size_t(width)*height,CaptureFill);}
+    bool hasContent(RECT area) const {
+        GdiFlush();
+        const int left=std::clamp<int>(area.left,0,width),right=std::clamp<int>(area.right,left,width);
+        const int top=std::clamp<int>(area.top,0,height),bottom=std::clamp<int>(area.bottom,top,height);
+        DWORD first=CaptureFill;
+        for(int y=top;y<bottom;++y)for(int x=left;x<right;++x) {
+            const DWORD pixel=pixels[size_t(y)*width+x]&0xffffff;
+            if(pixel==CaptureFill)continue;
+            if(first==CaptureFill)first=pixel;
+            else if(first!=pixel)return true;
+        }
+        return false;
+    }
+};
+RECT clientInCapture(HWND w,const RECT& origin) {
+    RECT client{};GetClientRect(w,&client);
+    POINT start{};ClientToScreen(w,&start);
+    OffsetRect(&client,start.x-origin.left,start.y-origin.top);
+    return client;
+}
+void captureChildren(HWND parent,HDC dc,const RECT& origin,RECT clip,int depth=0) {
+    if(depth>=16)return;
+    // Draw bottom-to-top and preserve parent clipping for embedded native views.
+    auto first=GetWindow(parent,GW_CHILD);
+    for(HWND child=first?GetWindow(first,GW_HWNDLAST):nullptr;
+        child;child=GetWindow(child,GW_HWNDPREV)) {
+        if(!IsWindowVisible(child)||!processWindow(child))continue;
+        auto area=clientInCapture(child,origin);RECT visible{};
+        if(!IntersectRect(&visible,&clip,&area))continue;
+        const int width=area.right-area.left,height=area.bottom-area.top;
+        if(width>0&&height>0&&width<=2400&&height<=1800) {
+            CaptureSurface frame(width,height);
+            if(frame.valid()) {
+                RECT local{0,0,width,height};frame.clear();
+                DWORD_PTR ignored=0;
+                SendMessageTimeoutW(child,WM_PRINTCLIENT,WPARAM(frame.dc),PRF_CLIENT|PRF_ERASEBKGND,
+                    SMTO_ABORTIFHUNG|SMTO_BLOCK,150,&ignored);
+                if(!frame.hasContent(local)) {
+                    frame.clear();
+                    PrintWindow(child,frame.dc,3); // Client only, with rendered content.
+                }
+                if(!frame.hasContent(local)) {
+                    frame.clear();
+                    if(auto childDC=GetDC(child)) {
+                        BitBlt(frame.dc,0,0,width,height,childDC,0,0,SRCCOPY);
+                        ReleaseDC(child,childDC);
+                    }
+                }
+                if(frame.hasContent(local)) {
+                    BitBlt(dc,visible.left,visible.top,visible.right-visible.left,visible.bottom-visible.top,
+                        frame.dc,visible.left-area.left,visible.top-area.top,SRCCOPY);
+                }
+            }
+        }
+        captureChildren(child,dc,origin,visible,depth+1);
+    }
+}
+std::pair<std::string,const char*> png(HWND window,const RECT& origin,int w,int h) {
     using namespace Gdiplus;
     GdiplusStartupInput cfg;ULONG_PTR cookie=0;
     require(GdiplusStartup(&cookie,&cfg,nullptr)==Ok,"Cannot start PNG encoder");
     struct GraphicsShutdown {ULONG_PTR cookie;~GraphicsShutdown(){GdiplusShutdown(cookie);}} gd{cookie};
-    auto screen=GetDC(window);
-    auto dc=CreateCompatibleDC(screen);auto bitmap=CreateCompatibleBitmap(screen,w,h);
-    ReleaseDC(window,screen);
-    require(dc&&bitmap,"Cannot allocate plug-in screenshot");
-    struct Surface {HDC dc;HBITMAP bmp;~Surface(){DeleteDC(dc);DeleteObject(bmp);}} surface{dc,bitmap};
-    auto prev=SelectObject(dc,bitmap);
-    PatBlt(dc,0,0,w,h,BLACKNESS);
-    BOOL captured=PrintWindow(window,dc,2);
-    if(!captured) {
-        auto winDC=GetWindowDC(window);
-        captured=winDC&&BitBlt(dc,0,0,w,h,winDC,0,0,SRCCOPY);
-        if(winDC)ReleaseDC(window,winDC);
+    CaptureSurface surface(w,h);
+    require(surface.valid(),"Cannot allocate plug-in screenshot");
+    auto client=clientInCapture(window,origin);
+    // PrintWindow can report success while painting only a blank client and the caption.
+    RedrawWindow(window,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
+    surface.clear();
+    const char* method="print-window";
+    PrintWindow(window,surface.dc,2);
+    if(!surface.hasContent(client)) {
+        PrintWindow(window,surface.dc,0);
+        captureChildren(window,surface.dc,origin,client);
+        method="native-child";
+        if(!surface.hasContent(client)) {
+            surface.clear();
+            auto windowDC=GetWindowDC(window);
+            if(windowDC) {
+                BitBlt(surface.dc,0,0,w,h,windowDC,0,0,SRCCOPY);
+                ReleaseDC(window,windowDC);
+            }
+            method="window-dc";
+        }
     }
-    SelectObject(dc,prev);
-    require(captured,"This plug-in does not expose a capturable native window");
-    Bitmap img(bitmap,nullptr);
+    require(surface.hasContent(client),"The VST3 editor returned a blank image on its private desktop. Try again after it loads, or use the plug-in parameters or manual editor.");
+    // Replace unpainted pixels with a neutral background before PNG encoding.
+    for(size_t i=0;i<size_t(w)*h;++i)if((surface.pixels[i]&0xffffff)==CaptureFill)surface.pixels[i]=0x00ffffff;
+    SelectObject(surface.dc,surface.previous);surface.previous=nullptr;
+    Bitmap img(surface.bitmap,nullptr);
     const CLSID format{0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
     IStream* ptr=nullptr;
     require(CreateStreamOnHGlobal(nullptr,TRUE,&ptr)==S_OK,"Cannot create PNG stream");
@@ -67,7 +159,7 @@ std::string png(HWND window,int w,int h) {
     require(bytes&&stats.cbSize.QuadPart<=32*1024*1024,"PNG stream exceeds screenshot limit");
     try {
         auto encoded=b64({static_cast<const char*>(bytes),size_t(stats.cbSize.QuadPart)});
-        GlobalUnlock(memory);return encoded;
+        GlobalUnlock(memory);return {std::move(encoded),method};
     } catch(...) {GlobalUnlock(memory);throw;}
 }
 }
@@ -142,8 +234,9 @@ J VstEditor::screenshot() {
     auto& s=*state;auto w=s.target();auto r=bounds(w);
     int width=r.right-r.left,height=r.bottom-r.top;
     require(width>0&&width<=2400&&height>0&&height<=1800,"Plug-in window exceeds screenshot size");
-    auto image=png(w,width,height);s.observed=w;s.last=r;s.imageId=token();
-    return {{"imageBase64",image},{"width",width},{"height",height},{"imageId",s.imageId},{"dialog",w!=s.window},{"title",title(w)}};
+    s.imageId.clear();
+    auto [image,method]=png(w,r,width,height);s.observed=w;s.last=r;s.imageId=token();
+    return {{"imageBase64",std::move(image)},{"captureMethod",method},{"width",width},{"height",height},{"imageId",s.imageId},{"dialog",w!=s.window},{"title",title(w)}};
 }
 J VstEditor::action(const J& a) {
     auto& s=*state;auto kind=str(a,"action");auto w=s.target();
